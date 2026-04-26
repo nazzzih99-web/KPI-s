@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --bg4: #1e1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f8;
+    --text2: #9090a8;
+    --text3: #5a5a70;
+    --accent: #6c63ff;
+    --accent2: #4ecdc4;
+    --accent3: #ff6b6b;
+    --accent4: #ffd93d;
+    --green: #51cf66;
+    --orange: #ff922b;
+    --red: #ff6b6b;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-lg: 16px;
+  }
+  .light {
+    --bg: #f4f4f8;
+    --bg2: #ffffff;
+    --bg3: #ebebf0;
+    --bg4: #e0e0e8;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #0a0a14;
+    --text2: #4a4a60;
+    --text3: #8a8aa0;
+    --accent: #5b52e0;
+    --accent2: #3aada5;
+    --accent3: #e8504e;
+    --accent4: #d4a800;
+    --green: #2f9e44;
+    --orange: #e67700;
+    --red: #c92a2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    padding: 0;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 12px 8px 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  .nav-item .nav-icon {
+    width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .theme-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .theme-btn:hover { background: var(--bg3); color: var(--text); }
+
+  /* MAIN */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title { font-size: 18px; font-weight: 500; }
+  .topbar-sub { font-size: 12px; color: var(--text3); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--bg3); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+  .btn-primary:hover { opacity: 0.9; background: var(--accent); }
+
+  .content {
+    padding: 28px 32px;
+    flex: 1;
+  }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* INPUT GRID */
+  .input-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-heading {
+    font-size: 14px; font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .input-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: border-color 0.15s;
+  }
+  .input-card:focus-within { border-color: var(--accent); }
+  .input-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .input-field {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+  .input-field.error { border-color: var(--red); }
+  .input-error { font-size: 11px; color: var(--red); margin-top: 5px; }
+
+  /* CALC BAR */
+  .calc-bar {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+  }
+  .calc-info { font-size: 13px; color: var(--text2); }
+  .calc-info strong { color: var(--text); }
+
+  /* RESULTS */
+  .results-section { margin-bottom: 32px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.perf-high::before { background: var(--green); }
+  .kpi-card.perf-mid::before { background: var(--orange); }
+  .kpi-card.perf-low::before { background: var(--red); }
+  .kpi-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1;
+  }
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border-radius: 20px;
+  }
+  .badge-high { background: rgba(81,207,102,0.12); color: var(--green); }
+  .badge-mid  { background: rgba(255,146,43,0.12);  color: var(--orange); }
+  .badge-low  { background: rgba(255,107,107,0.12); color: var(--red); }
+
+  /* CHARTS */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .chart-full { grid-column: 1 / -1; }
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .chart-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chart-wrap { position: relative; width: 100%; height: 240px; }
+  .chart-wrap-sm { position: relative; width: 100%; height: 200px; }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* COMPARE */
+  .compare-section { margin-bottom: 28px; }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .compare-label {
+    font-size: 12px; color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .compare-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'DM Mono', monospace;
+    outline: none;
+  }
+  .compare-input:focus { border-color: var(--accent2); }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* STATUS DOT */
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot-green { background: var(--green); }
+  .dot-orange { background: var(--orange); }
+  .dot-red { background: var(--red); }
+
+  /* OVERVIEW CARDS */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .overview-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .ov-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .ov-value { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .ov-sub { font-size: 12px; color: var(--text2); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 60px; }
+    .sidebar .logo-text, .sidebar .logo-sub, .nav-item span, .nav-section-label, .theme-btn span { display: none; }
+    .nav-item { justify-content: center; padding: 10px; }
+    .main { margin-left: 60px; }
+    .content { padding: 20px; }
+    .topbar { padding: 16px 20px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr 1fr; }
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .overview-grid { grid-template-columns: 1fr; }
+  }
+
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .realtime-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--green);
+    background: rgba(81,207,102,0.1);
+    padding: 3px 8px; border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">KPI·DASH</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Modules</div>
+    <button class="nav-item active" onclick="switchSection('overview', this)">
+      <span class="nav-icon">◈</span>
+      <span>Overview</span>
+    </button>
+    <button class="nav-item" onclick="switchSection('ux', this)">
+      <span class="nav-icon">◎</span>
+      <span>UX KPIs</span>
+    </button>
+    <button class="nav-item" onclick="switchSection('pay', this)">
+      <span class="nav-icon">◇</span>
+      <span>Payment KPIs</span>
+    </button>
+    <button class="nav-item" onclick="switchSection('opt', this)">
+      <span class="nav-icon">△</span>
+      <span>Optimization</span>
+    </button>
+    <div class="nav-section-label">Tools</div>
+    <button class="nav-item" onclick="switchSection('compare', this)">
+      <span class="nav-icon">⊞</span>
+      <span>Compare</span>
+    </button>
+  </div>
+  <div class="sidebar-footer">
+    <button class="theme-btn" onclick="toggleTheme()">
+      <span id="themeIcon">☀</span>
+      <span id="themeLabel">Light mode</span>
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Overview</div>
+      <div class="topbar-sub" id="topbar-sub">All modules at a glance</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" onclick="exportReport()">↓ Export report</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="section active" id="sec-overview">
+      <div class="overview-grid" id="ov-summary"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">All KPIs snapshot</div>
+          <div class="chart-wrap"><canvas id="ov-bar" role="img" aria-label="Bar chart of all KPIs across modules"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Performance distribution</div>
+          <div id="ov-pie-legend" class="legend-row"></div>
+          <div class="chart-wrap-sm"><canvas id="ov-pie" role="img" aria-label="Pie chart showing performance distribution"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card chart-full">
+        <div class="chart-title">6-month trend simulation</div>
+        <div class="chart-wrap"><canvas id="ov-line" role="img" aria-label="Line chart showing 6-month KPI trends"></canvas></div>
+      </div>
+    </div>
+
+    <!-- UX -->
+    <div class="section" id="sec-ux">
+      <div class="input-header">
+        <div class="section-heading">Input data</div>
+        <button class="btn btn-primary" onclick="calcUX(true)">Calculate ↗</button>
+      </div>
+      <div class="input-grid">
+        <div class="input-card">
+          <div class="input-label">Total visitors</div>
+          <input class="input-field" type="number" id="ux-visitors" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Total purchases</div>
+          <input class="input-field" type="number" id="ux-purchases" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Banner impressions</div>
+          <input class="input-field" type="number" id="ux-impressions" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Banner clicks</div>
+          <input class="input-field" type="number" id="ux-clicks" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Add-to-carts</div>
+          <input class="input-field" type="number" id="ux-carts" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Total searches</div>
+          <input class="input-field" type="number" id="ux-searches" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Purchases after search</div>
+          <input class="input-field" type="number" id="ux-search-purch" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Initiated checkouts</div>
+          <input class="input-field" type="number" id="ux-checkouts" value="" min="0" oninput="calcUX()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Abandoned carts</div>
+          <input class="input-field" type="number" id="ux-abandoned" value="" min="0" oninput="calcUX()">
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="section-heading" style="margin-bottom:16px">KPI results</div>
+      <div class="kpi-grid" id="ux-cards"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">KPI comparison</div>
+          <div class="chart-wrap"><canvas id="ux-bar" role="img" aria-label="UX KPI comparison bar chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Distribution</div>
+          <div id="ux-pie-legend" class="legend-row"></div>
+          <div class="chart-wrap-sm"><canvas id="ux-pie" role="img" aria-label="UX KPI pie distribution"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Trend simulation — 6 months</div>
+        <div class="chart-wrap"><canvas id="ux-line" role="img" aria-label="UX KPI 6-month trend line chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- PAYMENT -->
+    <div class="section" id="sec-pay">
+      <div class="input-header">
+        <div class="section-heading">Input data</div>
+        <button class="btn btn-primary" onclick="calcPay(true)">Calculate ↗</button>
+      </div>
+      <div class="input-grid">
+        <div class="input-card">
+          <div class="input-label">Total transactions</div>
+          <input class="input-field" type="number" id="pay-tx" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Successful payments</div>
+          <input class="input-field" type="number" id="pay-success" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Payment attempts</div>
+          <input class="input-field" type="number" id="pay-attempts" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Failed payments</div>
+          <input class="input-field" type="number" id="pay-failed" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Refunds issued</div>
+          <input class="input-field" type="number" id="pay-refunds" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Chargebacks</div>
+          <input class="input-field" type="number" id="pay-chargebacks" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Fraud attempts</div>
+          <input class="input-field" type="number" id="pay-fraud" value="" min="0" oninput="calcPay()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Total revenue ($)</div>
+          <input class="input-field" type="number" id="pay-revenue" value="" min="0" oninput="calcPay()">
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="section-heading" style="margin-bottom:16px">KPI results</div>
+      <div class="kpi-grid" id="pay-cards"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">KPI comparison</div>
+          <div class="chart-wrap"><canvas id="pay-bar" role="img" aria-label="Payment KPI comparison bar chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Distribution</div>
+          <div id="pay-pie-legend" class="legend-row"></div>
+          <div class="chart-wrap-sm"><canvas id="pay-pie" role="img" aria-label="Payment KPI pie distribution"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPT -->
+    <div class="section" id="sec-opt">
+      <div class="input-header">
+        <div class="section-heading">Input data</div>
+        <button class="btn btn-primary" onclick="calcOpt(true)">Calculate ↗</button>
+      </div>
+      <div class="input-grid">
+        <div class="input-card">
+          <div class="input-label">Current revenue ($)</div>
+          <input class="input-field" type="number" id="opt-rev" value="" min="0" oninput="calcOpt()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Expected growth (%)</div>
+          <input class="input-field" type="number" id="opt-growth" value="" min="0" max="1000" oninput="calcOpt()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Current costs ($)</div>
+          <input class="input-field" type="number" id="opt-cost" value="" min="0" oninput="calcOpt()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Cost reduction (%)</div>
+          <input class="input-field" type="number" id="opt-reduction" value="" min="0" max="100" oninput="calcOpt()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">Current users</div>
+          <input class="input-field" type="number" id="opt-users" value="" min="0" oninput="calcOpt()">
+        </div>
+        <div class="input-card">
+          <div class="input-label">User growth (%)</div>
+          <input class="input-field" type="number" id="opt-ugrowth" value="" min="0" max="1000" oninput="calcOpt()">
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="section-heading" style="margin-bottom:16px">KPI results</div>
+      <div class="kpi-grid" id="opt-cards"></div>
+      <div class="chart-card" style="margin-top:0">
+        <div class="chart-title">Before vs projected comparison</div>
+        <div class="chart-wrap"><canvas id="opt-bar" role="img" aria-label="Optimization before vs after bar chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- COMPARE -->
+    <div class="section" id="sec-compare">
+      <div class="section-heading" style="margin-bottom:16px">Dataset A</div>
+      <div class="compare-grid">
+        <div><div class="compare-label">Visitors (A)</div><input class="compare-input" type="number" id="ca-vis" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Purchases (A)</div><input class="compare-input" type="number" id="ca-pur" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Add-to-carts (A)</div><input class="compare-input" type="number" id="ca-crt" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Checkouts (A)</div><input class="compare-input" type="number" id="ca-chk" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Abandoned (A)</div><input class="compare-input" type="number" id="ca-abn" value="" oninput="calcCompare()"></div>
+      </div>
+      <hr class="divider">
+      <div class="section-heading" style="margin-bottom:16px">Dataset B</div>
+      <div class="compare-grid">
+        <div><div class="compare-label">Visitors (B)</div><input class="compare-input" type="number" id="cb-vis" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Purchases (B)</div><input class="compare-input" type="number" id="cb-pur" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Add-to-carts (B)</div><input class="compare-input" type="number" id="cb-crt" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Checkouts (B)</div><input class="compare-input" type="number" id="cb-chk" value="" oninput="calcCompare()"></div>
+        <div><div class="compare-label">Abandoned (B)</div><input class="compare-input" type="number" id="cb-abn" value="" oninput="calcCompare()"></div>
+      </div>
+      <hr class="divider">
+      <div class="kpi-grid" id="cmp-cards"></div>
+      <div class="chart-card">
+        <div class="chart-title">Dataset A vs B — side by side</div>
+        <div class="chart-wrap"><canvas id="cmp-bar" role="img" aria-label="Comparison bar chart of datasets A and B"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ── CHART REGISTRY ──────────────────────────────────────────────────────────
+const C = {};
+function dk(id) { if(C[id]){ C[id].destroy(); delete C[id]; } }
+
+// ── PALETTE ─────────────────────────────────────────────────────────────────
+const PAL = ['#6c63ff','#4ecdc4','#ff6b6b','#ffd93d','#51cf66','#ff922b','#a78bfa'];
+
+// ── HELPERS ─────────────────────────────────────────────────────────────────
+function v(id){ return parseFloat(document.getElementById(id)?.value)||0; }
+function pct(a,b){ return b>0 ? parseFloat(((a/b)*100).toFixed(2)) : 0; }
+function fmt(n, isDollar){ 
+  if(isDollar) return '$'+Math.round(n).toLocaleString();
+  return n%1===0 ? n.toLocaleString() : n.toFixed(1)+'%';
+}
+
+function ins(val, low, mid, labels){
+  if(val < low) return { text: labels[0], cls: 'low' };
+  if(val < mid) return { text: labels[1], cls: 'mid' };
+  return { text: labels[2], cls: 'high' };
+}
+
+function kpiCard(name, value, displayVal, insObj){
+  return `<div class="kpi-card perf-${insObj.cls} fade-in">
+    <div class="kpi-name">${name}</div>
+    <div class="kpi-value">${displayVal}</div>
+    <span class="kpi-badge badge-${insObj.cls}">${insObj.cls==='high'?'↑':insObj.cls==='mid'?'→':'↓'} ${insObj.text}</span>
+  </div>`;
+}
+
+function makeLegend(legendId, labels, vals, colors){
+  document.getElementById(legendId).innerHTML = labels.map((l,i)=>
+    `<span class="leg-item"><span class="leg-dot" style="background:${colors[i]}"></span>${l} <strong>${typeof vals[i]==='number'?vals[i].toFixed(1)+'%':vals[i]}</strong></span>`
+  ).join('');
+}
+
+function barOpts(xFmt){
+  const isDark = !document.body.classList.contains('light');
+  const gridC = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const tickC = isDark ? '#5a5a70' : '#8a8aa0';
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ ticks:{ color:tickC, font:{size:11}, autoSkip:false, maxRotation:30 }, grid:{ color:gridC } },
+      y:{ ticks:{ color:tickC, font:{size:11}, callback: xFmt||((v)=>v+'%') }, grid:{ color:gridC } }
+    }
+  };
+}
+function lineOpts(){
+  const isDark = !document.body.classList.contains('light');
+  const gridC = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const tickC = isDark ? '#5a5a70' : '#8a8aa0';
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:tickC, boxWidth:12, font:{size:11} } } },
+    scales:{
+      x:{ ticks:{ color:tickC, font:{size:11} }, grid:{ color:gridC } },
+      y:{ ticks:{ color:tickC, font:{size:11}, callback:(v)=>v+'%' }, grid:{ color:gridC } }
+    }
+  };
+}
+function pieOpts(){
+  return { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } } };
+}
+
+// ── UX ───────────────────────────────────────────────────────────────────────
+let uxData = null;
+function calcUX(animate){
+  const vis=v('ux-visitors'), pur=v('ux-purchases'), imp=v('ux-impressions'),
+    clk=v('ux-clicks'), crt=v('ux-carts'), srch=v('ux-searches'),
+    spch=v('ux-search-purch'), chk=v('ux-checkouts'), abn=v('ux-abandoned');
+
+  const cr  = pct(pur,vis);
+  const ctr = pct(clk,imp);
+  const acr = pct(crt,vis);
+  const scr = pct(spch,srch);
+  const car = pct(abn,chk);
+
+  const kpis = [
+    { name:'Conversion rate', val:cr,  dv:cr.toFixed(1)+'%',  ins: ins(cr,2,5,['Very low — UX issues likely','Average — room to grow','Strong — well optimised']) },
+    { name:'Click-through rate',val:ctr,dv:ctr.toFixed(1)+'%', ins: ins(ctr,1,3,['Low CTR — revisit creatives','Moderate — test variants','High — great engagement']) },
+    { name:'Add-to-cart rate',val:acr, dv:acr.toFixed(1)+'%', ins: ins(acr,5,15,['Low cart interest','Reasonable engagement','High cart engagement']) },
+    { name:'Search conversion', val:scr,dv:scr.toFixed(1)+'%', ins: ins(scr,5,15,['Search not converting','Moderate — improve results','Search drives strong sales']) },
+    { name:'Cart abandonment',  val:car,dv:car.toFixed(1)+'%', ins: ins(100-car,50,80,['Critical abandonment','Manageable abandonment','Low abandonment — great!']) },
+  ];
+
+  uxData = kpis;
+  document.getElementById('ux-cards').innerHTML = kpis.map(k=>kpiCard(k.name,k.val,k.dv,k.ins)).join('');
+
+  const labels = kpis.map(k=>k.name);
+  const vals   = kpis.map(k=>k.val);
+
+  dk('ux-bar');
+  C['ux-bar'] = new Chart(document.getElementById('ux-bar'), {
+    type:'bar',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:PAL, borderWidth:0, borderRadius:6 }] },
+    options: barOpts()
+  });
+
+  makeLegend('ux-pie-legend', labels, vals, PAL);
+  dk('ux-pie');
+  C['ux-pie'] = new Chart(document.getElementById('ux-pie'), {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:PAL, borderWidth:0 }] },
+    options: pieOpts()
+  });
+
+  const months=['Jan','Feb','Mar','Apr','May','Jun'];
+  const lineDs = kpis.slice(0,3).map((k,i)=>({
+    label:k.name, tension:0.4, borderWidth:2, pointRadius:4,
+    borderColor:PAL[i], backgroundColor:'transparent',
+    data: months.map((_,m)=>parseFloat((k.val*(1+m*0.06*(0.8+Math.random()*0.4))).toFixed(2)))
+  }));
+  dk('ux-line');
+  C['ux-line'] = new Chart(document.getElementById('ux-line'),{
+    type:'line', data:{ labels:months, datasets:lineDs }, options:lineOpts()
+  });
+
+  updateOverview();
+}
+
+// ── PAYMENT ──────────────────────────────────────────────────────────────────
+let payData = null;
+function calcPay(){
+  const tx=v('pay-tx'), suc=v('pay-success'), att=v('pay-attempts'),
+    fail=v('pay-failed'), ref=v('pay-refunds'), chb=v('pay-chargebacks'),
+    frd=v('pay-fraud'), rev=v('pay-revenue');
+
+  const psr = pct(suc,tx);
+  const pfr = pct(fail,att);
+  const rr  = pct(ref,suc);
+  const cbr = pct(chb,suc);
+  const fdr = pct(frd,tx);
+  const arppu = suc>0 ? (rev/suc) : 0;
+
+  const kpis = [
+    { name:'Payment success rate', val:psr, dv:psr.toFixed(1)+'%', ins: ins(psr,85,95,['Critical — fix gateway','Acceptable','Excellent flow']) },
+    { name:'Payment failure rate',  val:pfr, dv:pfr.toFixed(1)+'%', ins: ins(100-pfr,85,95,['High failures — urgent','Moderate','Low failure rate']) },
+    { name:'Refund rate',           val:rr,  dv:rr.toFixed(1)+'%',  ins: ins(5-rr,-5,2,['High refunds — review','Moderate level','Low refund rate']) },
+    { name:'Chargeback rate',       val:cbr, dv:cbr.toFixed(2)+'%', ins: ins(1-cbr,-0.5,0.5,['Chargeback risk high','Monitor closely','Chargeback healthy']) },
+    { name:'Fraud detection rate',  val:fdr, dv:fdr.toFixed(1)+'%', ins: ins(fdr,1,5,['Low detection','Some detected','Active detection']) },
+    { name:'Avg rev per user',      val:arppu,dv:'$'+arppu.toFixed(0), ins: ins(arppu,20,60,['Low ARPU','Moderate ARPU','Strong ARPU']) },
+  ];
+
+  payData = kpis;
+  document.getElementById('pay-cards').innerHTML = kpis.map(k=>kpiCard(k.name,k.val,k.dv,k.ins)).join('');
+
+  const labels = kpis.slice(0,5).map(k=>k.name);
+  const vals   = kpis.slice(0,5).map(k=>k.val);
+
+  dk('pay-bar');
+  C['pay-bar'] = new Chart(document.getElementById('pay-bar'), {
+    type:'bar',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:PAL, borderWidth:0, borderRadius:6 }] },
+    options: barOpts()
+  });
+
+  makeLegend('pay-pie-legend', labels, vals, PAL);
+  dk('pay-pie');
+  C['pay-pie'] = new Chart(document.getElementById('pay-pie'), {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:PAL, borderWidth:0 }] },
+    options: pieOpts()
+  });
+
+  updateOverview();
+}
+
+// ── OPTIMIZATION ─────────────────────────────────────────────────────────────
+let optData = null;
+function calcOpt(){
+  const rev=v('opt-rev'), growth=v('opt-growth'), cost=v('opt-cost'),
+    red=v('opt-reduction'), users=v('opt-users'), ugrow=v('opt-ugrowth');
+
+  const expRev    = rev * (1 + growth/100);
+  const redCost   = cost * (1 - red/100);
+  const expUsers  = users * (1 + ugrow/100);
+  const savedCost = cost - redCost;
+  const netGain   = expRev - rev;
+  const roi       = cost>0 ? ((netGain - savedCost*-1)/cost)*100 : 0;
+
+  const kpis = [
+    { name:'Expected revenue',  val:expRev,   dv:'$'+Math.round(expRev).toLocaleString(),   ins:{ text:`+${growth}% growth`, cls:'high' } },
+    { name:'Reduced costs',     val:redCost,  dv:'$'+Math.round(redCost).toLocaleString(),  ins:{ text:`Saved $${Math.round(savedCost).toLocaleString()}`, cls:'high' } },
+    { name:'Expected users',    val:expUsers, dv:Math.round(expUsers).toLocaleString(),      ins:{ text:`+${ugrow}% growth`, cls:'high' } },
+    { name:'Net revenue gain',  val:netGain,  dv:'$'+Math.round(netGain).toLocaleString(),  ins: ins(growth,5,15,['Low growth','Moderate growth','Strong growth']) },
+    { name:'Cost savings',      val:savedCost,dv:'$'+Math.round(savedCost).toLocaleString(),ins:{ text:`${red}% reduced`, cls: red>=10?'high':red>=5?'mid':'low' } },
+  ];
+
+  optData = kpis;
+  document.getElementById('opt-cards').innerHTML = kpis.map(k=>kpiCard(k.name,k.val,k.dv,k.ins)).join('');
+
+  dk('opt-bar');
+  C['opt-bar'] = new Chart(document.getElementById('opt-bar'),{
+    type:'bar',
+    data:{
+      labels:['Revenue','Costs','Users'],
+      datasets:[
+        { label:'Current', data:[rev,cost,users], backgroundColor:'rgba(108,99,255,0.3)', borderWidth:0, borderRadius:4 },
+        { label:'Projected', data:[Math.round(expRev),Math.round(redCost),Math.round(expUsers)], backgroundColor:'#6c63ff', borderWidth:0, borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#9090a8', boxWidth:12, font:{size:11} } } },
+      scales:{
+        x:{ ticks:{ color:'#9090a8', font:{size:11} }, grid:{ color:'rgba(255,255,255,0.06)' } },
+        y:{ ticks:{ color:'#9090a8', font:{size:11} }, grid:{ color:'rgba(255,255,255,0.06)' } }
+      }
+    }
+  });
+
+  updateOverview();
+}
+
+// ── COMPARE ───────────────────────────────────────────────────────────────────
+function calcCompare(){
+  const aVis=v('ca-vis'),aPur=v('ca-pur'),aCrt=v('ca-crt'),aChk=v('ca-chk'),aAbn=v('ca-abn');
+  const bVis=v('cb-vis'),bPur=v('cb-pur'),bCrt=v('cb-crt'),bChk=v('cb-chk'),bAbn=v('cb-abn');
+
+  const a = [pct(aPur,aVis), pct(aCrt,aVis), pct(aAbn,aChk)];
+  const b = [pct(bPur,bVis), pct(bCrt,bVis), pct(bAbn,bChk)];
+  const labels = ['Conversion rate','Add-to-cart rate','Cart abandonment'];
+
+  const cards = labels.map((l,i)=>{
+    const better = (i<2) ? (b[i]>a[i]) : (b[i]<a[i]);
+    const diff = Math.abs(b[i]-a[i]).toFixed(1);
+    return `<div class="kpi-card perf-${better?'high':'low'} fade-in">
+      <div class="kpi-name">${l}</div>
+      <div class="kpi-value" style="font-size:18px">A: ${a[i].toFixed(1)}% / B: ${b[i].toFixed(1)}%</div>
+      <span class="kpi-badge badge-${better?'high':'low'}">${better?'B leads by':'A leads by'} ${diff}%</span>
+    </div>`;
+  });
+  document.getElementById('cmp-cards').innerHTML = cards.join('');
+
+  dk('cmp-bar');
+  C['cmp-bar'] = new Chart(document.getElementById('cmp-bar'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Dataset A', data:a, backgroundColor:'#6c63ff', borderWidth:0, borderRadius:4 },
+        { label:'Dataset B', data:b, backgroundColor:'#4ecdc4', borderWidth:0, borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#9090a8', boxWidth:12, font:{size:11} } } },
+      scales:{
+        x:{ ticks:{ color:'#9090a8', font:{size:11} }, grid:{ color:'rgba(255,255,255,0.06)' } },
+        y:{ ticks:{ color:'#9090a8', font:{size:11}, callback:v=>v+'%' }, grid:{ color:'rgba(255,255,255,0.06)' } }
+      }
+    }
+  });
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────────────────────
+function updateOverview(){
+  const uxKPIs  = uxData  || [];
+  const payKPIs = payData || [];
+  const optKPIs = optData || [];
+
+  const allVals = [...uxKPIs, ...payKPIs, ...optKPIs];
+  const highCount = allVals.filter(k=>k.ins.cls==='high').length;
+  const midCount  = allVals.filter(k=>k.ins.cls==='mid').length;
+  const lowCount  = allVals.filter(k=>k.ins.cls==='low').length;
+
+  const scoreStr = allVals.length > 0
+    ? Math.round((highCount/allVals.length)*100)+'%'
+    : '—';
+
+  document.getElementById('ov-summary').innerHTML = `
+    <div class="overview-card"><div class="ov-label">Overall score</div><div class="ov-value">${scoreStr}</div><div class="ov-sub">${highCount} of ${allVals.length} KPIs strong</div></div>
+    <div class="overview-card"><div class="ov-label">Strong KPIs</div><div class="ov-value" style="color:var(--green)">${highCount}</div><div class="ov-sub">Performing well</div></div>
+    <div class="overview-card"><div class="ov-label">Needs work</div><div class="ov-value" style="color:var(--red)">${lowCount}</div><div class="ov-sub">Require attention</div></div>
+  `;
+
+  const allLabels = allVals.map(k=>k.name);
+  const allNums   = allVals.map(k=>typeof k.val === 'number' ? k.val : 0);
+  const allColors = allVals.map(k=>k.ins.cls==='high'?'#51cf66':k.ins.cls==='mid'?'#ff922b':'#ff6b6b');
+
+  dk('ov-bar');
+  if(allVals.length > 0){
+    C['ov-bar'] = new Chart(document.getElementById('ov-bar'),{
+      type:'bar',
+      data:{ labels:allLabels, datasets:[{ data:allNums, backgroundColor:allColors, borderWidth:0, borderRadius:4 }] },
+      options: barOpts()
+    });
+  }
+
+  const pieData = [highCount||1, midCount||0, lowCount||0];
+  const pieLab  = ['Strong','Average','Needs work'];
+  const pieCol  = ['#51cf66','#ff922b','#ff6b6b'];
+  makeLegend('ov-pie-legend', pieLab, pieData.map((v,i)=>allVals.length?Math.round(v/allVals.length*100):0), pieCol);
+  dk('ov-pie');
+  C['ov-pie'] = new Chart(document.getElementById('ov-pie'),{
+    type:'doughnut',
+    data:{ labels:pieLab, datasets:[{ data:pieData, backgroundColor:pieCol, borderWidth:0 }] },
+    options: pieOpts()
+  });
+
+  const months=['Jan','Feb','Mar','Apr','May','Jun'];
+  const topKPIs = [...uxKPIs, ...payKPIs, ...optKPIs].slice(0,3);
+  if(topKPIs.length > 0){
+    const lineDs = topKPIs.map((k,i)=>({
+      label:k.name, tension:0.4, borderWidth:2, pointRadius:3,
+      borderColor:PAL[i], backgroundColor:'transparent',
+      data: months.map((_,m)=>parseFloat((k.val*(1+m*0.06*(0.8+Math.random()*0.4))).toFixed(2)))
+    }));
+    dk('ov-line');
+    C['ov-line'] = new Chart(document.getElementById('ov-line'),{
+      type:'line', data:{ labels:months, datasets:lineDs }, options:lineOpts()
+    });
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+const sectionMeta = {
+  overview: { title:'Overview', sub:'All modules at a glance' },
+  ux:       { title:'UX KPIs', sub:'User experience performance metrics' },
+  pay:      { title:'Payment KPIs', sub:'Payment system health metrics' },
+  opt:      { title:'Optimization', sub:'Growth & cost impact projections' },
+  compare:  { title:'Dataset comparison', sub:'Side-by-side multi-dataset analysis' },
+};
+function switchSection(name, btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  btn.classList.add('active');
+  const m = sectionMeta[name];
+  document.getElementById('topbar-title').textContent = m.title;
+  document.getElementById('topbar-sub').textContent = m.sub;
+  window.scrollTo(0,0);
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light');
+  document.getElementById('themeIcon').textContent = isLight ? '◑' : '☀';
+  document.getElementById('themeLabel').textContent = isLight ? 'Dark mode' : 'Light mode';
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportReport(){
+  const all = [...(uxData||[]), ...(payData||[]), ...(optData||[])];
+  if(!all.length){ alert('Calculate some KPIs first!'); return; }
+
+  const rows = all.map(k=>`
+    <tr>
+      <td>${k.name}</td>
+      <td style="font-family:monospace">${k.dv}</td>
+      <td style="color:${k.ins.cls==='high'?'#2f9e44':k.ins.cls==='mid'?'#e67700':'#c92a2a'}">${k.ins.text}</td>
+    </tr>`).join('');
+
+  const html = `<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>KPI Report — ${new Date().toLocaleDateString()}</title>
+    <style>
+      body{font-family:sans-serif;padding:40px;max-width:800px;margin:0 auto;color:#111}
+      h1{font-size:24px;font-weight:600;margin-bottom:4px}
+      .sub{color:#888;font-size:13px;margin-bottom:32px}
+      table{width:100%;border-collapse:collapse;font-size:14px}
+      th{text-align:left;padding:10px 12px;background:#f4f4f8;border-bottom:2px solid #ddd;font-weight:600}
+      td{padding:10px 12px;border-bottom:1px solid #eee}
+      tr:hover td{background:#fafafa}
+      .footer{margin-top:40px;font-size:12px;color:#aaa;border-top:1px solid #eee;padding-top:16px}
+    </style>
+  </head><body>
+    <h1>KPI Analytics Report</h1>
+    <p class="sub">Generated ${new Date().toLocaleString()} · KPI Dashboard v1.0</p>
+    <table>
+      <thead><tr><th>KPI</th><th>Value</th><th>Insight</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="footer">KPI Analytics Dashboard — exported report</div>
+  </body></html>`;
+
+  const blob = new Blob([html],{type:'text/html'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'kpi-report.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+updateOverview();
+</script>
+</body>
+</html>
